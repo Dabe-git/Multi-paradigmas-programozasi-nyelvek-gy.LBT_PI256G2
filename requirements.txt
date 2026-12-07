@@ -1,0 +1,12 @@
+# Backend
+fastapi==0.165.2
+uvicorn==0.56.0
+SQLAlchemy==2.1.10
+pydantic==2.14.4
+pydantic-settings==2.16.4
+psycopg[binary]==3.3.9
+
+# Testing and linting
+pytest==9.2.0
+httpx2==2.18.1
+ruff==0.17.6

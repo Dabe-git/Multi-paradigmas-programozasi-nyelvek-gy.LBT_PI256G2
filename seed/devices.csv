@@ -1,0 +1,31 @@
+id,asset_tag,serial,type,model,location,purchase_date,warranty_end,status
+1,IT-0001,SNBDD640FB,desktop,Corvo D5 Tower,Building A,2019-04-13,2022-04-13,retired
+2,IT-0002,SN6C031199,laptop,Aster L14,Building A,2020-02-24,2023-02-24,active
+3,IT-0003,SN9A1DE644,laptop,Norvo Book 13,Building A,2024-08-31,2027-08-31,active
+4,IT-0004,SN6B65A6A4,desktop,Corvo D3 Mini,Remote,2025-02-10,2028-02-10,active
+5,IT-0005,SN6C307511,laptop,Aster L16,Building A,2019-01-27,2022-01-27,retired
+6,IT-0006,SN1A2A73ED,laptop,Aster L16,Building A,2022-10-10,2025-10-10,in_repair
+7,IT-0007,SN9A8DCA03,laptop,Aster L14,Remote,2022-11-09,2025-11-09,in_repair
+8,IT-0008,SN60E7A113,laptop,Norvo Book 13,Building B,2020-05-26,2023-05-26,active
+9,IT-0009,SN11CE5DD2,monitor,Lumen 24F,Building B,2025-12-08,2027-12-08,active
+10,IT-0010,SNDDD1DFB2,monitor,Lumen 27Q,Building B,2021-08-11,2023-08-11,active
+11,IT-0011,SN29A3B2E9,laptop,Aster L16,Building A,2023-02-03,2026-02-03,in_repair
+12,IT-0012,SNA28DEFE3,desktop,Corvo D5 Tower,Building A,2026-04-08,2029-04-08,active
+13,IT-0013,SN8E944239,laptop,Norvo Book 13,Building B,2022-01-10,2025-01-10,active
+14,IT-0014,SN50C187FC,monitor,Lumen 27Q,Building A,2019-08-18,2021-08-18,active
+15,IT-0015,SN508EBAD7,laptop,Norvo Book 13,Building B,2025-05-12,2028-05-12,active
+16,IT-0016,SN757750A9,laptop,Aster L16,Building A,2026-03-18,2029-03-18,active
+17,IT-0017,SN89FA6A68,laptop,Norvo Book 13,Remote,2025-04-18,2028-04-18,active
+18,IT-0018,SN663F1C97,laptop,Aster L14,Building A,2025-07-18,2028-07-18,active
+19,IT-0019,SNC17AF08A,desktop,Corvo D5 Tower,Building A,2020-01-08,2023-01-08,in_repair
+20,IT-0020,SN98AE4334,desktop,Corvo D3 Mini,Building B,2023-09-26,2026-09-26,active
+21,IT-0021,SN877409A9,desktop,Corvo D5 Tower,Remote,2024-04-01,2027-04-01,active
+22,IT-0022,SNC0398710,desktop,Corvo D3 Mini,Building A,2025-01-08,2028-01-08,in_repair
+23,IT-0023,SN74273CA3,laptop,Norvo Book 13,Remote,2020-10-09,2023-10-09,active
+24,IT-0024,SNC30FF46E,laptop,Norvo Book 13,Building A,2024-08-12,2027-08-12,active
+25,IT-0025,SN32EBD689,monitor,Lumen 27Q,Building A,2022-05-07,2024-05-07,active
+26,IT-0026,SNEB2263DD,desktop,Corvo D3 Mini,Building B,2024-12-12,2027-12-12,active
+27,IT-0027,SN4EB93EFF,laptop,Aster L14,Building A,2023-01-26,2026-01-26,in_repair
+28,IT-0028,SNC40DB9B4,monitor,Lumen 24F,Remote,2019-11-19,2021-11-19,active
+29,IT-0029,SN2A45C2AB,laptop,Norvo Book 13,Remote,2025-03-01,2028-03-01,in_repair
+30,IT-0030,SNB09B2A5C,laptop,Norvo Book 13,Building B,2021-05-17,2024-05-17,in_repair
