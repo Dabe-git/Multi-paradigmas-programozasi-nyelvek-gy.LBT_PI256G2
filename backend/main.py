@@ -37,6 +37,7 @@ from backend.schemas import (
     LocationStats,
     MaintenanceIn,
     MaintenanceOut,
+    MonthCount,
     TicketCreate,
     TicketOut,
     VerifyOut,
@@ -167,6 +168,17 @@ def replacement_stats(service: ServiceDep, as_of: date | None = None) -> list[Lo
         )
         for location, counts in stats.items()
     ]
+
+
+@router.get("/stats/tickets-per-month", response_model=list[MonthCount], tags=["stats"])
+def tickets_per_month(
+    service: ServiceDep,
+    as_of: date | None = None,
+    months: Annotated[int, Query(ge=1, le=36)] = 12,
+) -> list[MonthCount]:
+    """Tickets opened per month, for the last ``months`` months up to ``as_of``."""
+    rows = service.tickets_per_month(as_of or today_utc(), months)
+    return [MonthCount(month=month, opened=opened) for month, opened in rows]
 
 
 @router.get(

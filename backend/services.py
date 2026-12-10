@@ -10,7 +10,7 @@ import logging
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -64,6 +64,16 @@ class VerifyResult:
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+def month_keys(as_of: date, months: int) -> list[str]:
+    """``months`` month labels like '2026-12', oldest first, ending with as_of's month."""
+    year, month = as_of.year, as_of.month
+    keys = []
+    for _ in range(months):
+        keys.append(f"{year:04d}-{month:02d}")
+        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+    return keys[::-1]
 
 
 class DeviceService:
@@ -125,6 +135,20 @@ class DeviceService:
             if assessment is not None:
                 stats[device.location][assessment.verdict] += 1
         return dict(sorted(stats.items()))
+
+    def tickets_per_month(self, as_of: date, months: int = 12) -> list[tuple[str, int]]:
+        """Tickets opened per calendar month (UTC), for the ``months`` months up to
+        and including the month of ``as_of``. Months without tickets count 0."""
+        keys = month_keys(as_of, months)
+        first_year, first_month = (int(part) for part in keys[0].split("-"))
+        start = datetime(first_year, first_month, 1, tzinfo=UTC)
+        end = datetime.combine(as_of + timedelta(days=1), time(), tzinfo=UTC)
+
+        opened = self._session.scalars(
+            select(Ticket.opened_at).where(Ticket.opened_at >= start, Ticket.opened_at < end)
+        )
+        counts = Counter(f"{moment:%Y-%m}" for moment in opened)
+        return [(key, counts[key]) for key in keys]
 
     def verify(self, as_of: date) -> VerifyResult:
         """Counts and rule results the restore check compares before/after a swap."""

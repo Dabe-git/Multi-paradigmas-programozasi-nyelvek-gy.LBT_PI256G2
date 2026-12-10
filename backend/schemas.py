@@ -84,6 +84,11 @@ class LocationStats(BaseModel):
     replace: int
 
 
+class MonthCount(BaseModel):
+    month: str = Field(examples=["2026-12"])
+    opened: int
+
+
 class HealthOut(BaseModel):
     status: str
     database: str

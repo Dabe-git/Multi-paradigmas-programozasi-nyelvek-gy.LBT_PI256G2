@@ -42,6 +42,12 @@ def test_api_ticket_flow(api: Api):
     assert detail["assessment"]["score"] == 3
     assert detail["assessment"]["verdict"] == "MONITOR"
 
+    # The ticket is counted in the current month of the dashboard series.
+    months = client.get("/stats/tickets-per-month").json()
+    assert len(months) == 12
+    assert months[-1]["opened"] == 1
+    assert sum(m["opened"] for m in months) == 1
+
     # The rows really are in the database.
     with api.session_factory() as session:
         stored = session.get(Ticket, ticket["id"])

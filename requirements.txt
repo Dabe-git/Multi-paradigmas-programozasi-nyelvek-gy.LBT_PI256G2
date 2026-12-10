@@ -6,6 +6,12 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 psycopg[binary]==3.3.9
 
+# Frontend
+streamlit==1.68.0
+requests==2.34.2
+pandas==3.1.2
+altair==6.4.0
+
 # Testing and linting
 pytest==9.2.0
 httpx2==2.18.1

@@ -25,6 +25,18 @@ uvicorn backend.main:app --reload
 Az API dokumentáció: http://127.0.0.1:8000/docs.
 A `python -m scripts.init_db --reset` törli és újratölti az adatbázist.
 
+## Frontend futtatása (lokálisan)
+
+Egy második terminálban, miközben a backend fut:
+
+```bash
+streamlit run frontend/app.py
+```
+
+Alapból a `http://127.0.0.1:8000` backendet hívja. Más címhez másold a
+`.streamlit/secrets.toml.example` fájlt `.streamlit/secrets.toml` néven, és írd át az
+`API_BASE_URL` értékét.
+
 ## Tesztek és ellenőrzés
 
 ```bash

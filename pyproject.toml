@@ -5,6 +5,7 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+src = [".", "frontend"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "N", "B"]
