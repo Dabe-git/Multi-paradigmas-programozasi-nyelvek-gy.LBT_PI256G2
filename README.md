@@ -54,12 +54,13 @@ A tesztek SQLite-ot használnak, így nem kell adatbázis-szolgáltatás.
 
 ### Szándékos hiba → javítás
 
-A `ci-demo` ágon (ez nincs Renderre kötve) a REPLACE küszöb `>= 4` helyett `> 4` lett.
+A `ci-demo` ágon (ez nincs Renderre kötve) a REPLACE küszöb `>= 4` helyett `> 4` lett,
+majd a `ci-demo-2` ágon visszajavítottam. Egyik ág sem kerül a `main`-be.
 
-| | Futás | Eredmény |
-| --- | --- | --- |
-| Hiba | _(link a piros futásra)_ | piros |
-| Javítás | _(link a zöld futásra)_ | zöld |
+| | Ág / PR | Futás | Eredmény |
+| --- | --- | --- | --- |
+| Hiba | `ci-demo` ([PR #1](https://github.com/Dabe-git/Multi-paradigmas-programozasi-nyelvek-gy.LBT_PI256G2/pull/1)) | [futás](https://github.com/Dabe-git/Multi-paradigmas-programozasi-nyelvek-gy.LBT_PI256G2/actions/runs/50138719927) | piros: a „Run tests” lépés bukik |
+| Javítás | `ci-demo-2` ([PR #2](https://github.com/Dabe-git/Multi-paradigmas-programozasi-nyelvek-gy.LBT_PI256G2/pull/2)) | [futás](https://github.com/Dabe-git/Multi-paradigmas-programozasi-nyelvek-gy.LBT_PI256G2/actions/runs/50139221318) | zöld |
 
 - **Tünet:** a `test_assess_device_cases[edge-score-exactly-4]` eset elbukik (REPLACE helyett MONITOR).
 - **Ok:** a `verdict_for_score` függvényben `>=` helyett `>` szerepelt, így a pontosan 4 pontos eszköz nem kapott REPLACE-t.
@@ -67,6 +68,11 @@ A `ci-demo` ágon (ez nincs Renderre kötve) a REPLACE küszöb `>= 4` helyett `
 - **Eredmény:** minden teszt zöld.
 
 ## Felhő telepítés
+
+**Élő alkalmazás:**
+
+- Frontend: https://dabe-it-asset-tracker.streamlit.app
+- Backend API: https://tracker-api-onc1.onrender.com (dokumentáció: [/docs](https://tracker-api-onc1.onrender.com/docs))
 
 | Rész | Hol | Beállítás |
 | --- | --- | --- |
