@@ -45,6 +45,55 @@ ruff check .
 ruff format --check .
 ```
 
+### CI (GitHub Actions)
+
+A [.github/workflows/tests.yml](.github/workflows/tests.yml) minden `push` és
+`pull_request` eseményre lefut Ubuntu + Python 3.12 környezetben:
+függőségek telepítése, `ruff` ellenőrzés, majd `python -m pytest`.
+A tesztek SQLite-ot használnak, így nem kell adatbázis-szolgáltatás.
+
+### Szándékos hiba → javítás
+
+A `ci-demo` ágon (ez nincs Renderre kötve) a REPLACE küszöb `>= 4` helyett `> 4` lett.
+
+| | Futás | Eredmény |
+| --- | --- | --- |
+| Hiba | _(link a piros futásra)_ | piros |
+| Javítás | _(link a zöld futásra)_ | zöld |
+
+- **Tünet:** a `test_assess_device_cases[edge-score-exactly-4]` eset elbukik (REPLACE helyett MONITOR).
+- **Ok:** a `verdict_for_score` függvényben `>=` helyett `>` szerepelt, így a pontosan 4 pontos eszköz nem kapott REPLACE-t.
+- **Javítás:** a feltétel visszaállítása `score >= config.replace_min_score`-ra.
+- **Eredmény:** minden teszt zöld.
+
+## Felhő telepítés
+
+| Rész | Hol | Beállítás |
+| --- | --- | --- |
+| Adatbázis | Render Postgres (Free) | PostgreSQL 16, ugyanabban a régióban, mint a backend |
+| Backend | Render Web Service (Free) | Build: `pip install -r requirements.txt` · Start: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` · Health check: `/health` |
+| Frontend | Streamlit Community Cloud | Fő fájl: `frontend/app.py` · Python 3.12 · Secret: `API_BASE_URL` |
+
+A Render a Python verziót a [.python-version](.python-version) fájlból veszi (3.12, mint a CI).
+Csak a `main` ág települ automatikusan; a `ci-demo` ág soha.
+
+**Render környezeti változók (backend):** `DATABASE_URL` (az adatbázis *Internal* URL-je),
+`ADMIN_TOKEN` (hosszú véletlen szöveg), `MAINTENANCE_MODE=false`.
+A táblákat a backend induláskor létrehozza.
+
+**Seed adatok betöltése a felhős adatbázisba** (egyszer, a saját gépről, az *External* URL-lel):
+
+```bash
+DATABASE_URL="<External Database URL>" python -m scripts.init_db
+```
+
+**A free csomag korlátai:**
+
+- A backend 15 perc tétlenség után elalszik; az első kérés kb. 1 percig tarthat.
+  Ilyenkor a frontend ezt írja ki: „Backend unreachable, it may be waking up…”.
+- A free Postgres 30 nap után lejár; ezt kezeli a karbantartó program (M5).
+- Munkaterületenként csak egy free Postgres lehet.
+
 ## Seed adatok
 
 Minden adat **generált és kitalált**, nem valós céges adat.
