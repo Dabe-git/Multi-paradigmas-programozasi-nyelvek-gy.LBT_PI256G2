@@ -156,7 +156,7 @@ def score_points(
 
 def verdict_for_score(score: int, config: RuleConfig) -> Verdict:
     """Map a score to a verdict using the config thresholds."""
-    if score >= config.replace_min_score:
+    if score > config.replace_min_score:
         return Verdict.REPLACE
     if score >= config.monitor_min_score:
         return Verdict.MONITOR
