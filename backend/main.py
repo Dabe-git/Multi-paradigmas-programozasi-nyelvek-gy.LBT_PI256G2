@@ -28,7 +28,6 @@ from backend.models import Device, DeviceStatus, DeviceType
 from backend.rules import Assessment, Verdict
 from backend.schemas import (
     AssessmentOut,
-    DeviceCheck,
     DeviceCreate,
     DeviceDetail,
     DeviceOut,
@@ -41,6 +40,7 @@ from backend.schemas import (
     TicketCreate,
     TicketOut,
     VerifyOut,
+    WriteCheckOut,
 )
 from backend.services import (
     ConflictError,
@@ -224,26 +224,13 @@ admin_router = APIRouter(
 @admin_router.get("/verify", response_model=VerifyOut)
 def admin_verify(service: ServiceDep, as_of: date | None = None) -> VerifyOut:
     """Row counts, relation check and rule results, for the restore check."""
-    result = service.verify(as_of or today_utc())
-    return VerifyOut(
-        as_of=result.as_of,
-        devices=result.devices,
-        tickets=result.tickets,
-        open_tickets=result.open_tickets,
-        orphan_tickets=result.orphan_tickets,
-        max_device_id=result.max_device_id,
-        max_ticket_id=result.max_ticket_id,
-        checks=[
-            DeviceCheck(
-                id=device.id,
-                asset_tag=device.asset_tag,
-                ticket_count=len(device.tickets),
-                score=assessment.score if assessment else None,
-                verdict=assessment.verdict if assessment else None,
-            )
-            for device, assessment in result.checks
-        ],
-    )
+    return service.verify_report(as_of or today_utc())
+
+
+@admin_router.post("/write-check", response_model=WriteCheckOut)
+def admin_write_check(service: ServiceDep) -> WriteCheckOut:
+    """Write and delete one probe row. Works during maintenance, unlike normal writes."""
+    return service.write_check()
 
 
 @admin_router.post("/maintenance", response_model=MaintenanceOut)

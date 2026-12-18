@@ -100,6 +100,92 @@ DATABASE_URL="<External Database URL>" python -m scripts.init_db
 - A free Postgres 30 nap után lejár; ezt kezeli a karbantartó program (M5).
 - Munkaterületenként csak egy free Postgres lehet.
 
+## Karbantartó program (maintenance controller)
+
+A saját gépen futó `python -m maintenance.controller` időzítve ellenőrzi az adatbázist,
+és jóváhagyás után mentést készít, újra létrehozza az adatbázist a Renderen, visszatölti
+az adatokat, majd átállítja rá a backendet. Minden lépés naplózva van
+(`maintenance/logs/run-<id>.log`, a jelszavak és tokenek `***`-gal kitakarva), és
+állapotfájlba kerül (`maintenance/state/`), így egy megszakadt futás folytatható,
+és semmit nem csinál kétszer.
+
+### Előkészítés
+
+```bash
+brew install postgresql@16            # pg_dump, pg_restore + helyi szerver
+brew services run postgresql@16       # helyi szerver a mentés ellenőrzéséhez
+cp .env.example .env                  # RENDER_API_KEY, ADMIN_TOKEN kitöltése
+python -m maintenance.controller info # kiírja a RENDER_*_ID értékeket a .env-hez
+```
+
+### Parancsok
+
+| Parancs | Mit csinál |
+| --- | --- |
+| `info` | Munkaterületek, szolgáltatások, adatbázisok azonosítói |
+| `check` | Egy ellenőrzés most, a döntéssel együtt |
+| `run [--allow-swap ID]` | Ütemező (`CHECK_INTERVAL_MIN`); csere csak `--allow-swap` és pontos ID esetén |
+| `swap --approve ID [--dry-run]` | Kézi csere; `--dry-run`: csak mentés + helyi ellenőrzés |
+| `resume RUN_ID [--approve ID]` | Megszakadt futás folytatása |
+| `recover --from-backup FILE --approve ID` | Ha a forrás már elérhetetlen: visszaállítás mentésből |
+| `restore-local FILE` | Egy mentés próbavisszaállítása helyi adatbázisba |
+
+Egy zárolófájl megakadályozza, hogy két ütemező vagy két csere fusson egyszerre.
+
+### Az ütemezett ellenőrzés
+
+`APScheduler` `AsyncIOScheduler`, `CHECK_INTERVAL_MIN` percenként. A Render API-t és a
+backendet egyszerre kérdezi (`asyncio.gather`, `httpx` async kliens, 15 s timeout).
+Csere akkor indul, ha elérkezett a `PLANNED_MAINTENANCE_AT` (UTC) időpont, vagy az
+adatbázis `EXPIRY_WARN_DAYS` napon belül lejár, és ez a kérés még nincs kész.
+Kapcsolódási hiba, üres tábla vagy hibás health check esetén **nincs** csere, csak napló.
+
+### A csere lépései (`maintenance/swap.py`)
+
+A free csomagban csak egy adatbázis lehet, ezért a mentést a régi törlése **előtt**
+helyben ellenőrizzük.
+
+1. **Előfeltételek:** érvényes API kulcs; a forrás adatbázis, a backend és a munkaterület
+   azonosítója egyezik; a mentési mappa írható; a `pg_dump`/`pg_restore` verziója egyezik
+   (16); az új adatbázis csomagja, régiója és verziója kifejezetten megadva.
+2. **Írások befagyasztása:** `POST /admin/maintenance` és `MAINTENANCE_MODE=true`
+   környezeti változó (újraindítás után is érvényes); próbaírás → 503.
+3. **Végső mentés:** `pg_dump -Fc` a `backups/<run_id>_<forrás_id>_<UTC idő>.dump` fájlba,
+   mellette `.json` (forrás ID, idő, sorok száma, SHA-256, szabályeredmények rögzített
+   `as_of` dátummal, soronkénti ellenőrzőösszeg).
+4. **Helyi ellenőrzés:** visszaállítás egy helyi próbaadatbázisba; sorok tartalma,
+   kapcsolatok (minden jegy eszköze létezik), szabályeredmények és az ID-sorozatok
+   (próbasor kap-e a maximumnál nagyobb ID-t) összevetése. Hiba esetén leáll, a régi
+   adatbázis érintetlen.
+5. **Régi törlése:** csak `--approve <pontosan az az ID>` esetén, majd megvárja, hogy eltűnjön.
+6. **Új létrehozása:** az új ID **azonnal** az állapotfájlba kerül; megvárja, míg elérhető.
+7. **Visszaállítás + ellenőrzés:** ugyanaz a függvény, mint a 4. lépésben, most az új adatbázison.
+8. **Backend átállítása:** csak a `DATABASE_URL` változik, majd deploy és várakozás a `live` állapotig.
+9. **Utóellenőrzés:** `GET /admin/verify` és `GET /devices/{id}` egyezik a mentéssel;
+   `POST /admin/write-check` beír és töröl egy próbasort, miközben a normál írás 503.
+10. **Befejezés:** új aktív ID mentése, `MAINTENANCE_MODE=false`, írások újra engedélyezve.
+
+### Hibakezelés
+
+| Helyzet | Viselkedés |
+| --- | --- |
+| 429 / 5xx / timeout | legfeljebb 3 újrapróbálás várakozással, utána leáll; az állapot megmarad |
+| 401 / 403 / kvóta | azonnali leállás; csomagot soha nem vált |
+| Timeout létrehozás közben | folytatáskor név alapján (run_id) megkeresi; pontosan egy → átveszi, több → leáll; vakon soha nem hoz létre újat |
+| Sikertelen visszaállítás / utóellenőrzés | befagyasztva marad, a mentés és az állapot megmarad, leáll a folytatás parancsával; a régi URL-t soha nem írja vissza |
+| Félbemaradt visszaállítás újrafuttatása | csak a saját, ebben a futásban létrehozott adatbázis tábláit törli, majd újratölt (nincs duplikáció) |
+| A forrás már elérhetetlen | csak `recover --from-backup` jóváhagyással, a mentés korát naplózza |
+
+### Helyi főpróba
+
+A [scripts/fake_render_api.py](scripts/fake_render_api.py) egy hamis Render API: az
+„adatbázisai” valódi adatbázisok a helyi PostgreSQL-en, a „deploy” pedig egy helyi
+backendet indít újra. A free csomaghoz hasonlóan csak egy adatbázist enged.
+Ezzel lefutott: `info`, `check`, `swap --dry-run`, majd egy éles csere, amelyben a
+létrehozás szándékosan timeoutolt → a futás biztonságosan leállt (befagyasztva) →
+`resume` átvette a már létrejött adatbázist (nem hozott létre másodikat) → mind a
+10 lépés sikeres, 30 eszköz / 80 jegy egyezik, az írás újra működik.
+
 ## Seed adatok
 
 Minden adat **generált és kitalált**, nem valós céges adat.

@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
-from backend.models import Device, DeviceStatus, DeviceType, Ticket
+from backend.models import Device, DeviceStatus, DeviceType, Ticket, TicketCategory
 from backend.rules import (
     Assessment,
     DeviceFacts,
@@ -25,7 +25,7 @@ from backend.rules import (
     assess_device,
     to_utc_date,
 )
-from backend.schemas import DeviceCreate, TicketCreate
+from backend.schemas import DeviceCheck, DeviceCreate, TicketCreate, VerifyOut, WriteCheckOut
 
 logger = logging.getLogger("backend.service")
 
@@ -172,7 +172,81 @@ class DeviceService:
             checks=self.list_devices(DeviceFilters(), as_of),
         )
 
+    def verify_report(self, as_of: date) -> VerifyOut:
+        """``verify`` as a plain API model: used by ``GET /admin/verify`` and by the
+        maintenance controller, so both compare exactly the same numbers."""
+        result = self.verify(as_of)
+        return VerifyOut(
+            as_of=result.as_of,
+            devices=result.devices,
+            tickets=result.tickets,
+            open_tickets=result.open_tickets,
+            orphan_tickets=result.orphan_tickets,
+            max_device_id=result.max_device_id,
+            max_ticket_id=result.max_ticket_id,
+            checks=[
+                DeviceCheck(
+                    id=device.id,
+                    asset_tag=device.asset_tag,
+                    ticket_count=len(device.tickets),
+                    score=assessment.score if assessment else None,
+                    verdict=assessment.verdict if assessment else None,
+                )
+                for device, assessment in result.checks
+            ],
+        )
+
     # ---- writing -------------------------------------------------------
+
+    def write_check(self) -> WriteCheckOut:
+        """Insert one probe device + ticket, commit, then delete both.
+
+        Proves the database accepts writes and that the id sequences continue
+        past the highest existing id (the classic problem after a restore).
+        """
+        session = self._session
+        max_device_id = session.scalar(select(func.max(Device.id))) or 0
+        max_ticket_id = session.scalar(select(func.max(Ticket.id))) or 0
+        now = self._clock()
+        try:
+            device = Device(
+                asset_tag="WRITE-CHECK",
+                serial="-",
+                type=DeviceType.LAPTOP,
+                model="write check",
+                location="-",
+                purchase_date=now.date(),
+                warranty_end=now.date(),
+                status=DeviceStatus.RETIRED,
+            )
+            session.add(device)
+            session.flush()
+            ticket = Ticket(
+                device_id=device.id,
+                category=TicketCategory.OTHER,
+                description="write check",
+                opened_at=now,
+                closed_at=now,
+            )
+            session.add(ticket)
+            session.commit()
+            device_id, ticket_id = device.id, ticket.id
+
+            session.delete(ticket)
+            session.delete(device)
+            session.commit()
+        except SQLAlchemyError:
+            session.rollback()
+            raise
+        result = WriteCheckOut(
+            ok=device_id > max_device_id and ticket_id > max_ticket_id,
+            device_id=device_id,
+            ticket_id=ticket_id,
+            max_device_id_before=max_device_id,
+            max_ticket_id_before=max_ticket_id,
+        )
+        logger.info("Write check: %s", result.model_dump())
+        return result
 
     def create_device(self, data: DeviceCreate) -> Device:
         device = Device(**data.model_dump(), status=DeviceStatus.ACTIVE)

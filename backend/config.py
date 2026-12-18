@@ -20,11 +20,15 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, url: str) -> str:
-        """Render gives ``postgres://`` or ``postgresql://`` URLs; use psycopg 3 for them."""
-        for prefix in ("postgres://", "postgresql://"):
-            if url.startswith(prefix):
-                return "postgresql+psycopg://" + url.removeprefix(prefix)
-        return url
+        return sqlalchemy_url(url)
+
+
+def sqlalchemy_url(url: str) -> str:
+    """Render gives ``postgres://`` or ``postgresql://`` URLs; use psycopg 3 for them."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
 
 
 @lru_cache

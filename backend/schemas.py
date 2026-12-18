@@ -122,3 +122,13 @@ class VerifyOut(BaseModel):
     max_device_id: int | None
     max_ticket_id: int | None
     checks: list[DeviceCheck]
+
+
+class WriteCheckOut(BaseModel):
+    """Result of the admin write check: the probe rows got ids above the old maximum."""
+
+    ok: bool
+    device_id: int
+    ticket_id: int
+    max_device_id_before: int
+    max_ticket_id_before: int
