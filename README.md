@@ -429,3 +429,7 @@ VS Code bővítményben.
   szolgáltatásokat, CI Workflow-t teszteket, betöltöttem a seed adatokat a felhőbe, minden git műveletet (commit,
   push, ágak, PR-ek) én végeztem, lefuttattam a CI demót és az éles adatbázis-cserét,
   és kipróbáltam a kész alkalmazást. A munka során végig supervise-oltam az AI-t és a kódot.
+
+## Licenc
+
+[MIT](LICENSE). A seed adatok kitaláltak; a felhasznált könyvtárak saját licencük alá tartoznak.
