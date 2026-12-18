@@ -1,10 +1,133 @@
 # Multi-paradigmas-programozasi-nyelvek-gy.LBT_PI256G2
-Beadando
+Beadandó – IT Asset & Repair Tracker
 
-## IT Asset & Repair Tracker
+Céges eszközök (laptop, asztali gép, monitor, nyomtató, telefon) és javítási jegyeik
+nyilvántartása. Az alkalmazás minden eszközre csereajánlást ad (**OK / MONITOR / REPLACE**)
+a kora, a garanciája és a javítási előzményei alapján, egy saját gépen futó karbantartó
+program pedig gondoskodik arról, hogy a felhős adatbázis lejárta előtt az adatok egy új
+adatbázisba kerüljenek.
 
-Céges eszközök és javítási jegyeik nyilvántartása, csereajánlással (OK / MONITOR / REPLACE).
-A részletes terv: [PROJECT_PLAN.md](PROJECT_PLAN.md).
+**Élő alkalmazás:**
+
+- Frontend: https://dabe-it-asset-tracker.streamlit.app
+- Backend API: https://tracker-api-onc1.onrender.com (dokumentáció: [/docs](https://tracker-api-onc1.onrender.com/docs))
+
+A free csomag miatt a backend 15 perc tétlenség után elalszik; az első betöltés kb. egy
+percig tarthat, utána egy frissítés után működik.
+
+## Gyors indítás (minden egyben)
+
+```bash
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+./start.sh
+```
+
+A [start.sh](start.sh) elindítja a backendet (http://127.0.0.1:8000/docs), a frontendet
+(http://localhost:8501) és – ha a `.env` fájlban van `RENDER_API_KEY` – a karbantartó
+program ütemezőjét **csak ellenőrző módban** (cserét soha nem indít). Ha még nincs helyi
+adatbázis, előbb betölti a seed adatokat. `Ctrl+C` mindhármat leállítja.
+
+## Architektúra
+
+```
+ Böngésző ──► Streamlit frontend ──HTTP/JSON──► FastAPI backend ──SQLAlchemy──► PostgreSQL 16
+              (Streamlit Cloud)                 (Render Web Service)            (Render, free)
+                                                      ▲                              ▲
+                                                      │ /admin/* (X-Admin-Token)     │ pg_dump / pg_restore
+                                                      │                              │
+                            Karbantartó program (saját gép) ──Render REST API────────┘
+                            APScheduler + asyncio, helyi PostgreSQL 16 a mentés ellenőrzéséhez
+```
+
+| Mappa / fájl | Tartalom |
+| --- | --- |
+| [backend/](backend/) | FastAPI alkalmazás: `rules.py` (csereszabály), `services.py` (`DeviceService`), `models.py`, `schemas.py`, `db.py`, `config.py`, `maintenance_flag.py`, `logging_setup.py`, `main.py` |
+| [frontend/](frontend/) | Streamlit: `app.py` (navigáció), `pages/` (4 oldal), `api_client.py`, `ui.py`, `charts.py` |
+| [maintenance/](maintenance/) | Karbantartó program: `controller.py` (CLI + ütemező), `swap.py` (10 lépés), `backup.py`, `render_client.py`, `backend_client.py`, `state.py`, `config.py` |
+| [scripts/](scripts/) | `init_db.py` (seed betöltés), `fake_render_api.py` (hamis Render API a helyi főpróbához) |
+| [seed/](seed/) | `generate_seed.py`, `devices.csv`, `tickets.csv` |
+| [tests/](tests/) | pytest tesztek (szabály, API, karbantartás) |
+| [docs/](docs/) | Az éles adatbázis-csere naplója, sidecar fájlja és képernyőképei |
+| [.github/workflows/tests.yml](.github/workflows/tests.yml) | CI: ruff + pytest |
+
+## Használat
+
+A frontend bal oldali menüjében négy oldal van:
+
+| Oldal | Mit lehet csinálni |
+| --- | --- |
+| **Devices** | Eszközlista szűrőkkel (helyszín, típus, állapot, ítélet). Az ítélet jelvénnyel látszik (✅ OK / ⚠️ MONITOR / ⛔ REPLACE, ponttal). Egy sorra kattintva megnyílik az eszköz. |
+| **Device detail** | Az eszköz adatai, az ítélet indoklása (melyik feltétel hány pontot adott), a jegyek listája. Új jegy nyitása (kategória + leírás), nyitott jegy lezárása. Jegy nyitásakor az eszköz `in_repair` lesz, az utolsó nyitott jegy lezárásakor újra `active`. |
+| **Add device** | Új eszköz felvétele (`IT-0000` formátumú azonosító, típus, helyszín – új helyszín is beírható –, vásárlás és garancia dátuma). Hibás adatnál mezőnként kiírja a hibát. |
+| **Dashboard** | Ítéletek száma összesen, ítéletek helyszínenként (halmozott oszlopdiagram), havonta nyitott jegyek (vonaldiagram), „Show data” táblázatos nézet. Egy múltbeli „as of” dátummal megnézhető, mi volt akkor az állapot. |
+
+Ha karbantartás alatt valaki írni próbál, ezt az üzenetet kapja:
+„Maintenance in progress, read-only”. Ha a backend nem érhető el:
+„Backend unreachable, it may be waking up (Render free tier), retry in ~1 min”.
+
+## A csereszabály
+
+A [backend/rules.py](backend/rules.py) tiszta függvényei számolják, minden lekérdezéskor
+(az eredményt nem tároljuk, így mindig a mai – vagy a megadott `as_of` – dátumhoz igaz).
+
+| Feltétel | Pont |
+| --- | --- |
+| Kor ≥ 5 év | +2 |
+| Kor ≥ 4 év (de < 5) | +1 |
+| Lejárt garancia (`warranty_end < as_of`) | +1 |
+| ≥ 3 jegy az utolsó 365 napban | +2 |
+| Pontosan 2 jegy az utolsó 365 napban | +1 |
+| ≥ 2 hardver (`battery`, `display`, `motherboard`) jegy az utolsó 365 napban | +1 |
+
+**Ítélet:** 0–1 pont → OK, 2–3 pont → MONITOR, ≥ 4 pont → REPLACE.
+A kor napokban / 365,25. A selejtezett (`retired`) eszközök nem kapnak ítéletet.
+A küszöbök a `RuleConfig` osztályban vannak.
+
+## API végpontok
+
+| Metódus és útvonal | Leírás |
+| --- | --- |
+| `GET /devices` | Eszközlista ítélettel; szűrők: `location`, `type`, `status`, `verdict` |
+| `POST /devices` | Új eszköz (201; hibás adat → 422, foglalt azonosító → 409) |
+| `GET /devices/{id}` | Eszköz jegyekkel és indoklással (nincs → 404) |
+| `POST /devices/{id}/tickets` | Jegy nyitása (selejtezett eszközre → 409) |
+| `PATCH /tickets/{id}/close` | Jegy lezárása (már lezárt → 409) |
+| `GET /stats/replacement` | Ítéletek száma helyszínenként |
+| `GET /stats/tickets-per-month` | Havonta nyitott jegyek |
+| `GET /health` | Állapot: adatbázis elérhető-e, karbantartás be van-e kapcsolva |
+| `GET /admin/verify` | Sorok száma, árva jegyek, szabályeredmények (a karbantartó program ellenőrzéséhez) |
+| `POST /admin/write-check` | Próbasor beírása és törlése (ID-sorozatok ellenőrzése) |
+| `POST /admin/maintenance` | Írások befagyasztása / feloldása |
+
+Az írási végpontok karbantartás alatt `503`-at adnak `Retry-After` fejléccel.
+Az `/admin/*` végpontok `X-Admin-Token` fejlécet kérnek (hiányzik / rossz → 401).
+
+## Programozási paradigmák
+
+| Paradigma | Hol | Példák |
+| --- | --- | --- |
+| **Funkcionális** | [backend/rules.py](backend/rules.py) | Tiszta függvények, mellékhatás nélkül, megváltoztathatatlan adatokkal (`frozen` dataclass, tuple): `age_in_years`, `tickets_in_window`, `score_points`, `verdict_for_score`, `assess_device`. Ugyanarra a bemenetre mindig ugyanazt adják, ezért könnyű tesztelni. |
+| | [frontend/charts.py](frontend/charts.py) | `verdicts_per_location`, `tickets_per_month`: adatból diagramot készítő függvények |
+| | [maintenance/controller.py](maintenance/controller.py) | `decide_swap`: az ellenőrzés eredményéből és az időből dönt, I/O nélkül |
+| **Objektumorientált** | [backend/services.py](backend/services.py) | `DeviceService`: az üzleti logika egy osztályban, az adatbázis-munkamenettel |
+| | [backend/models.py](backend/models.py) | `Device`, `Ticket` ORM osztályok, `UTCDateTime` típus |
+| | [maintenance/](maintenance/) | `RenderClient`, `BackendClient` (API kliensek), `SwapRun`, `ControllerState` (állapot), `ControllerLock` (zárolás) |
+| | [frontend/api_client.py](frontend/api_client.py) | `ApiError` saját kivételosztály |
+| **Procedurális** | [maintenance/swap.py](maintenance/swap.py) | `run_swap` sorban hívja a 10 lépés függvényét (`check_preconditions`, `freeze_writes`, `final_backup`, …, `unfreeze`) |
+| | [scripts/init_db.py](scripts/init_db.py), [seed/generate_seed.py](seed/generate_seed.py) | Egyszerű, lépésről lépésre haladó szkriptek |
+| **Aszinkron / eseményvezérelt** | [maintenance/controller.py](maintenance/controller.py) | `run_check`: a Render API-t és a backendet egyszerre kérdezi (`asyncio.gather`); `AsyncIOScheduler` időzítve hívja |
+
+## Hibakezelés, naplózás, konfiguráció
+
+- **Hibakezelés:** a `DeviceService` saját kivételeket dob (`NotFoundError`, `ConflictError`,
+  `RuleInputError`), a `main.py` ezeket 404 / 409 / 422 válasszá alakítja. A frontend
+  `ApiError`-ként kapja meg, és érthető üzenetet ír ki; hálózati hibánál nem omlik össze.
+- **Naplózás:** a `logging` modul, közös beállítás a [backend/logging_setup.py](backend/logging_setup.py)
+  fájlban. A `MaskingFormatter` minden naplósorból kitakarja a jelszavakat, tokeneket és
+  API kulcsokat (`***`).
+- **Konfiguráció:** `pydantic-settings`, környezeti változókból vagy `.env` fájlból
+  (minta: [.env.example](.env.example)). Titok nem kerül a repositoryba.
 
 ## Telepítés
 
@@ -45,6 +168,22 @@ ruff check .
 ruff format --check .
 ```
 
+9 tesztfüggvény, paraméterezéssel összesen 38 teszt. Egyik sem hív valódi felhőt: az API
+tesztek ideiglenes SQLite adatbázist, a karbantartási tesztek hamis (mock) HTTP választ
+használnak.
+
+| Fájl | Tesztfüggvény | Mit ellenőriz |
+| --- | --- | --- |
+| [tests/test_rules.py](tests/test_rules.py) | `test_assess_device_cases` | 10 eset: OK / MONITOR / REPLACE, határesetek (pontosan 4 pont, pontosan 4 év, 5 naptári év = 4,999 év, garancia lejárata pont aznap, 365 napos jegy nem számít / 364 napos igen, nem UTC időzóna) |
+| | `test_assess_device_rejects_invalid` | 4 hibás bemenet → `ValueError` |
+| [tests/test_api.py](tests/test_api.py) | `test_api_ticket_flow` | Eszköz létrehozása → jegy nyitása (`in_repair`) → lezárása (`active`), statisztikák, karbantartás alatt 503 |
+| | `test_api_error_responses` | 404, 409, 422, 401 válaszok |
+| [tests/test_maintenance.py](tests/test_maintenance.py) | `test_maintenance_decisions` | 7 eset: elérhetetlen API / backend, üres tábla, hibás health → nincs csere |
+| | `test_create_is_never_retried` | Az adatbázis-létrehozást timeout után sem próbálja újra vakon |
+| | `test_swap_stops_on_bad_backup` | 3 féle sérült mentés → a csere leáll, mielőtt bármit törölne |
+| | `test_create_step_after_interrupted_run` | Megszakadt futás folytatása: 0 / 1 / 2 talált adatbázis |
+| | `test_swap_trigger_logic` | 8 eset: tervezett időpont, közelgő lejárat, már elvégzett kérés |
+
 ### CI (GitHub Actions)
 
 A [.github/workflows/tests.yml](.github/workflows/tests.yml) minden `push` és
@@ -69,10 +208,7 @@ majd a `ci-demo-2` ágon visszajavítottam. Egyik ág sem kerül a `main`-be.
 
 ## Felhő telepítés
 
-**Élő alkalmazás:**
-
-- Frontend: https://dabe-it-asset-tracker.streamlit.app
-- Backend API: https://tracker-api-onc1.onrender.com (dokumentáció: [/docs](https://tracker-api-onc1.onrender.com/docs))
+Az élő linkek a README elején vannak.
 
 | Rész | Hol | Beállítás |
 | --- | --- | --- |
@@ -135,7 +271,7 @@ Egy zárolófájl megakadályozza, hogy két ütemező vagy két csere fusson eg
 ### Az ütemezett ellenőrzés
 
 `APScheduler` `AsyncIOScheduler`, `CHECK_INTERVAL_MIN` percenként. A Render API-t és a
-backendet egyszerre kérdezi (`asyncio.gather`, `httpx` async kliens, 15 s timeout).
+backendet egyszerre kérdezi (`asyncio.gather`, `httpx2` async kliens, 15 s timeout).
 Csere akkor indul, ha elérkezett a `PLANNED_MAINTENANCE_AT` (UTC) időpont, vagy az
 adatbázis `EXPIRY_WARN_DAYS` napon belül lejár, és ez a kérés még nincs kész.
 Kapcsolódási hiba, üres tábla vagy hibás health check esetén **nincs** csere, csak napló.
@@ -222,3 +358,74 @@ ugyanazt a `seed/devices.csv` és `seed/tickets.csv` fájlt adja.
 ```bash
 python seed/generate_seed.py
 ```
+
+## Tervezési döntések
+
+### 1. Jegyet csak lezárni lehet, törölni nem
+
+- **Probléma:** a csereszabály az utolsó 365 nap jegyeit számolja. Ha egy jegyet törölni
+  lehetne, egy eszköz ítélete utólag „megszépíthető” lenne, és a múltbeli dashboard sem
+  lenne visszanézhető.
+- **Alternatíva:** `DELETE /tickets/{id}` végpont.
+- **Választás:** csak `PATCH /tickets/{id}/close`; az adatbázisban a jegy → eszköz
+  idegen kulcs `RESTRICT`, így jegyes eszközt sem lehet törölni (csak `retired` állapotba tenni).
+- **Elfogadott korlát:** egy tévesen felvett jegy is benne marad a pontozásban a 365 napos
+  ablak végéig.
+
+### 2. Írások befagyasztása: FastAPI dependency + admin végpont + környezeti változó
+
+- **Probléma:** az adatbázis-csere alatt nem szabad írni, különben a mentés utáni
+  változások elvesznek.
+- **Alternatívák:** csak a frontendet letiltani (az API-t közvetlenül továbbra is lehetne
+  hívni), vagy az adatbázist csak olvashatóra állítani (ekkor az írás nyers adatbázis-hibával
+  bukna el, érthető üzenet és `Retry-After` nélkül).
+- **Választás:** a `require_writable` dependency minden írási végponton `503`-at ad
+  `Retry-After` fejléccel. Bekapcsolása azonnal a `POST /admin/maintenance` végponttal
+  (memóriában), és tartósan a `MAINTENANCE_MODE=true` környezeti változóval, amely a
+  backend újraindítása (deploy) után is érvényes marad.
+- **Elfogadott korlát:** a memóriában tárolt jelző csak egy backend-példányra érvényes;
+  a free csomagban egy példány fut, ezért ez elég.
+
+### 3. A mentés helyi ellenőrzése a régi adatbázis törlése előtt
+
+- **Probléma:** a free csomagban munkaterületenként csak egy Postgres lehet, ezért az új
+  adatbázist csak a régi törlése **után** lehet létrehozni. Ha a mentés hibás, az adatok
+  elvesznek.
+- **Alternatívák:** fizetős csomag (két adatbázis egyszerre), vagy a mentésben vakon megbízni.
+- **Választás:** a mentést előbb egy helyi PostgreSQL 16-ba töltjük vissza, és összevetjük
+  az eredetivel (sorok, kapcsolatok, szabályeredmények, ID-sorozatok). A régi adatbázist
+  csak siker és pontos ID-s jóváhagyás (`--approve`) után töröljük.
+- **Elfogadott korlát:** a csere alatt néhány percig nincs adatbázis (az éles futásban kb.
+  3 perc), az alkalmazás addig nem érhető el; a helyi gépen kell PostgreSQL 16.
+
+## Források
+
+- FastAPI: https://fastapi.tiangolo.com/
+- SQLAlchemy 2: https://docs.sqlalchemy.org/en/20/
+- Pydantic és pydantic-settings: https://docs.pydantic.dev/latest/
+- psycopg 3: https://www.psycopg.org/psycopg3/docs/
+- Streamlit (navigáció, `AppTest`): https://docs.streamlit.io/
+- Streamlit Community Cloud: https://docs.streamlit.io/deploy/streamlit-community-cloud
+- Altair: https://altair-viz.github.io/
+- APScheduler 3: https://apscheduler.readthedocs.io/en/3.x/
+- httpx2 / httpx: https://www.python-httpx.org/
+- pytest: https://docs.pytest.org/
+- Ruff: https://docs.astral.sh/ruff/
+- GitHub Actions (Python): https://docs.github.com/en/actions/use-cases-and-examples/building-and-testing/building-and-testing-python
+- Render REST API: https://api-docs.render.com/
+- Render free csomag és Python verzió: https://render.com/docs/free, https://render.com/docs/python-version
+- PostgreSQL `pg_dump` / `pg_restore`: https://www.postgresql.org/docs/16/app-pgdump.html, https://www.postgresql.org/docs/16/app-pgrestore.html
+
+## AI használat
+
+A projekt a Claude (Anthropic) mesterséges intelligenciával készült, a Claude Code
+VS Code bővítményben.
+
+- **Amit az AI csinált:** a terv alapján, mérföldkőről mérföldkőre megírta a kód nagy
+  részét (backend, frontend, karbantartó program, seed generátor) és a README nagy részét. Lefuttatta az ellenőrzéseket (tesztek, ruff, helyi
+  főpróba a hamis Render API-val), és segített, javasolt a felhős beállításokban.
+- **Amit én csináltam:** meghatároztam a feladatokat és a sorrendjüket, döntöttem a nyitott
+  kérdésekben, létrehoztam és beállítottam a GitHub, Render és Streamlit fiókokat és
+  szolgáltatásokat, CI Workflow-t teszteket, betöltöttem a seed adatokat a felhőbe, minden git műveletet (commit,
+  push, ágak, PR-ek) én végeztem, lefuttattam a CI demót és az éles adatbázis-cserét,
+  és kipróbáltam a kész alkalmazást. A munka során végig supervise-oltam az AI-t és a kódot.
