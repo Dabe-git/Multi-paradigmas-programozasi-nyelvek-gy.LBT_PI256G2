@@ -1,0 +1,64 @@
+2026-12-18 13:19:36,767 INFO    maintenance.controller: Logging to maintenance/logs/run-20261218-121936.log
+2026-12-18 13:19:36,781 INFO    maintenance.swap: Run 20261218-121936 (swap) for database dpg-dci3ktl9fdbs738t9lng-a
+2026-12-18 13:19:36,781 INFO    maintenance.swap: Step 1/10 preconditions: start
+2026-12-18 13:19:38,211 INFO    maintenance.swap: Local PostgreSQL 16 reachable for the verify step
+2026-12-18 13:19:38,487 INFO    maintenance.swap: Backend health: {'status': 'ok', 'database': 'ok', 'maintenance': False, 'http_status': 200}
+2026-12-18 13:19:38,487 INFO    maintenance.swap: New database will be: plan=free region=frankfurt version=16
+2026-12-18 13:19:38,489 INFO    maintenance.swap: Step 1/10 preconditions: done
+2026-12-18 13:19:38,489 INFO    maintenance.swap: Step 2/10 freeze: start
+2026-12-18 13:19:38,907 INFO    maintenance.swap: Writes frozen (test write got 503). Waiting 5 s for in-flight writes
+2026-12-18 13:19:43,911 INFO    maintenance.swap: Step 2/10 freeze: done
+2026-12-18 13:19:43,912 INFO    maintenance.swap: Step 3/10 final_backup: start
+2026-12-18 13:19:54,476 INFO    maintenance.swap: Backup 20261218-121936_dpg-dci3ktl9fdbs738t9lng-a_20261218T121947Z.dump written (30 devices, 80 tickets)
+2026-12-18 13:19:54,477 INFO    maintenance.swap: Step 3/10 final_backup: done
+2026-12-18 13:19:54,477 INFO    maintenance.swap: Step 4/10 verify_locally: start
+2026-12-18 13:19:54,477 INFO    maintenance.swap: Backup age: 0:00:00.004127
+2026-12-18 13:19:54,634 INFO    backend.service: Write check: {'ok': True, 'device_id': 31, 'ticket_id': 81, 'max_device_id_before': 30, 'max_ticket_id_before': 80}
+2026-12-18 13:19:54,653 INFO    maintenance.swap: Local restore check passed: rows, relations, rule results and ids match
+2026-12-18 13:19:54,654 INFO    maintenance.swap: Step 4/10 verify_locally: done
+2026-12-18 13:19:54,654 INFO    maintenance.swap: Step 5/10 delete_old: start
+2026-12-18 13:19:55,650 WARNING maintenance.swap: Deleting old database dpg-dci3ktl9fdbs738t9lng-a
+2026-12-18 13:19:56,749 INFO    maintenance.swap: Step 5/10 delete_old: done
+2026-12-18 13:19:56,749 INFO    maintenance.swap: Step 6/10 create_new: start
+2026-12-18 13:19:58,589 INFO    maintenance.swap: Created database tracker-db-20261218-121936 (dpg-dcii9r8n74is738dl4hg-a)
+2026-12-18 13:19:59,406 INFO    maintenance.swap: Database dpg-dcii9r8n74is738dl4hg-a status: creating
+2026-12-18 13:20:10,280 INFO    maintenance.swap: Database dpg-dcii9r8n74is738dl4hg-a status: creating
+2026-12-18 13:20:21,147 INFO    maintenance.swap: Database dpg-dcii9r8n74is738dl4hg-a status: creating
+2026-12-18 13:20:32,037 INFO    maintenance.swap: Database dpg-dcii9r8n74is738dl4hg-a status: creating
+2026-12-18 13:20:42,878 INFO    maintenance.swap: Database dpg-dcii9r8n74is738dl4hg-a status: creating
+2026-12-18 13:20:53,737 INFO    maintenance.swap: Database dpg-dcii9r8n74is738dl4hg-a status: creating
+2026-12-18 13:21:04,717 INFO    maintenance.swap: Database dpg-dcii9r8n74is738dl4hg-a status: available
+2026-12-18 13:21:04,719 INFO    maintenance.swap: Step 6/10 create_new: done
+2026-12-18 13:21:04,720 INFO    maintenance.swap: Step 7/10 restore_and_verify: start
+2026-12-18 13:21:15,865 INFO    backend.service: Write check: {'ok': True, 'device_id': 31, 'ticket_id': 81, 'max_device_id_before': 30, 'max_ticket_id_before': 80}
+2026-12-18 13:21:15,868 INFO    maintenance.swap: New database dpg-dcii9r8n74is738dl4hg-a restored and verified
+2026-12-18 13:21:15,870 INFO    maintenance.swap: Step 7/10 restore_and_verify: done
+2026-12-18 13:21:15,871 INFO    maintenance.swap: Step 8/10 repoint_backend: start
+2026-12-18 13:21:17,808 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 triggered
+2026-12-18 13:21:18,141 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: build_in_progress
+2026-12-18 13:21:28,679 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: build_in_progress
+2026-12-18 13:21:39,132 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: build_in_progress
+2026-12-18 13:21:49,599 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: build_in_progress
+2026-12-18 13:22:00,321 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: build_in_progress
+2026-12-18 13:22:10,722 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: update_in_progress
+2026-12-18 13:22:21,152 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: update_in_progress
+2026-12-18 13:22:31,652 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: update_in_progress
+2026-12-18 13:22:42,098 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: update_in_progress
+2026-12-18 13:22:52,544 INFO    maintenance.swap: Deploy dep-dciiafflot8c73asrub0 status: live
+2026-12-18 13:22:52,547 INFO    maintenance.swap: Step 8/10 repoint_backend: done
+2026-12-18 13:22:52,547 INFO    maintenance.swap: Step 9/10 post_check: start
+2026-12-18 13:22:53,281 INFO    maintenance.swap: Post-check passed: data matches, admin write works, normal writes frozen
+2026-12-18 13:22:53,281 INFO    maintenance.swap: Step 9/10 post_check: done
+2026-12-18 13:22:53,281 INFO    maintenance.swap: Step 10/10 unfreeze: start
+2026-12-18 13:22:54,165 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 triggered
+2026-12-18 13:22:54,478 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: build_in_progress
+2026-12-18 13:23:04,935 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: build_in_progress
+2026-12-18 13:23:15,359 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: build_in_progress
+2026-12-18 13:23:25,758 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: build_in_progress
+2026-12-18 13:23:36,163 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: update_in_progress
+2026-12-18 13:23:46,612 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: update_in_progress
+2026-12-18 13:23:57,032 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: update_in_progress
+2026-12-18 13:24:07,501 INFO    maintenance.swap: Deploy dep-dciib7cs728c73893b20 status: live
+2026-12-18 13:24:07,881 INFO    maintenance.swap: Writes enabled again
+2026-12-18 13:24:07,883 INFO    maintenance.swap: Step 10/10 unfreeze: done
+2026-12-18 13:24:07,885 INFO    maintenance.swap: Swap complete. Active database is now dpg-dcii9r8n74is738dl4hg-a

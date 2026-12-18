@@ -1,0 +1,236 @@
+{
+  "run_id": "20261218-121936",
+  "source_postgres_id": "dpg-dci3ktl9fdbs738t9lng-a",
+  "created_at": "2026-12-18T12:19:54.473259+00:00",
+  "as_of": "2026-12-18",
+  "snapshot": {
+    "verify": {
+      "as_of": "2026-12-18",
+      "devices": 30,
+      "tickets": 80,
+      "open_tickets": 10,
+      "orphan_tickets": 0,
+      "max_device_id": 30,
+      "max_ticket_id": 80,
+      "checks": [
+        {
+          "id": 1,
+          "asset_tag": "IT-0001",
+          "ticket_count": 6,
+          "score": null,
+          "verdict": null
+        },
+        {
+          "id": 2,
+          "asset_tag": "IT-0002",
+          "ticket_count": 7,
+          "score": 6,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 3,
+          "asset_tag": "IT-0003",
+          "ticket_count": 0,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 4,
+          "asset_tag": "IT-0004",
+          "ticket_count": 0,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 5,
+          "asset_tag": "IT-0005",
+          "ticket_count": 2,
+          "score": null,
+          "verdict": null
+        },
+        {
+          "id": 6,
+          "asset_tag": "IT-0006",
+          "ticket_count": 6,
+          "score": 5,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 7,
+          "asset_tag": "IT-0007",
+          "ticket_count": 3,
+          "score": 3,
+          "verdict": "MONITOR"
+        },
+        {
+          "id": 8,
+          "asset_tag": "IT-0008",
+          "ticket_count": 3,
+          "score": 5,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 9,
+          "asset_tag": "IT-0009",
+          "ticket_count": 1,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 10,
+          "asset_tag": "IT-0010",
+          "ticket_count": 2,
+          "score": 3,
+          "verdict": "MONITOR"
+        },
+        {
+          "id": 11,
+          "asset_tag": "IT-0011",
+          "ticket_count": 4,
+          "score": 3,
+          "verdict": "MONITOR"
+        },
+        {
+          "id": 12,
+          "asset_tag": "IT-0012",
+          "ticket_count": 0,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 13,
+          "asset_tag": "IT-0013",
+          "ticket_count": 1,
+          "score": 2,
+          "verdict": "MONITOR"
+        },
+        {
+          "id": 14,
+          "asset_tag": "IT-0014",
+          "ticket_count": 3,
+          "score": 4,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 15,
+          "asset_tag": "IT-0015",
+          "ticket_count": 0,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 16,
+          "asset_tag": "IT-0016",
+          "ticket_count": 2,
+          "score": 1,
+          "verdict": "OK"
+        },
+        {
+          "id": 17,
+          "asset_tag": "IT-0017",
+          "ticket_count": 0,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 18,
+          "asset_tag": "IT-0018",
+          "ticket_count": 2,
+          "score": 1,
+          "verdict": "OK"
+        },
+        {
+          "id": 19,
+          "asset_tag": "IT-0019",
+          "ticket_count": 5,
+          "score": 5,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 20,
+          "asset_tag": "IT-0020",
+          "ticket_count": 2,
+          "score": 1,
+          "verdict": "OK"
+        },
+        {
+          "id": 21,
+          "asset_tag": "IT-0021",
+          "ticket_count": 3,
+          "score": 1,
+          "verdict": "OK"
+        },
+        {
+          "id": 22,
+          "asset_tag": "IT-0022",
+          "ticket_count": 2,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 23,
+          "asset_tag": "IT-0023",
+          "ticket_count": 2,
+          "score": 4,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 24,
+          "asset_tag": "IT-0024",
+          "ticket_count": 5,
+          "score": 1,
+          "verdict": "OK"
+        },
+        {
+          "id": 25,
+          "asset_tag": "IT-0025",
+          "ticket_count": 0,
+          "score": 2,
+          "verdict": "MONITOR"
+        },
+        {
+          "id": 26,
+          "asset_tag": "IT-0026",
+          "ticket_count": 1,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 27,
+          "asset_tag": "IT-0027",
+          "ticket_count": 7,
+          "score": 4,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 28,
+          "asset_tag": "IT-0028",
+          "ticket_count": 4,
+          "score": 6,
+          "verdict": "REPLACE"
+        },
+        {
+          "id": 29,
+          "asset_tag": "IT-0029",
+          "ticket_count": 2,
+          "score": 0,
+          "verdict": "OK"
+        },
+        {
+          "id": 30,
+          "asset_tag": "IT-0030",
+          "ticket_count": 5,
+          "score": 5,
+          "verdict": "REPLACE"
+        }
+      ]
+    },
+    "row_checksums": {
+      "devices": "d35e73228f2e36cdb6bc02569038688d307e07e1cd72d077f5af7ac7d78a6f1c",
+      "tickets": "fab3a96817172b9105b43e8de79b850930e580478e930507ef25b998f8375986"
+    }
+  },
+  "file": "20261218-121936_dpg-dci3ktl9fdbs738t9lng-a_20261218T121947Z.dump",
+  "size_bytes": 9409,
+  "sha256": "4779943d9794146fe3507c8ba77a443dccf8c617d7fcedc4b8046c33872d9bb1"
+}

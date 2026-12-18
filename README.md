@@ -186,6 +186,32 @@ létrehozás szándékosan timeoutolt → a futás biztonságosan leállt (befag
 `resume` átvette a már létrejött adatbázist (nem hozott létre másodikat) → mind a
 10 lépés sikeres, 30 eszköz / 80 jegy egyezik, az írás újra működik.
 
+### Éles futás a felhőben (2026-12-18)
+
+Előtte `swap --dry-run` a valódi adatbázison (mentés + helyi ellenőrzés, változtatás nélkül),
+majd az éles csere:
+
+| | |
+| --- | --- |
+| Régi adatbázis | `dpg-dci3ktl9fdbs738t9lng-a` (törölve) |
+| Új adatbázis | `dpg-dcii9r8n74is738dl4hg-a` (`tracker-db-20261218-121936`) |
+| Időtartam | 4 perc 31 s (13:19:36 → 13:24:07, helyi idő) |
+| Csak olvasható időszak | 13:19:38 → 13:24:07 |
+| Adatbázis nélküli időszak | 13:19:56 → 13:22:52 (törlés → backend átállítva) |
+| Ellenőrizve | 30 eszköz, 80 jegy, 0 árva jegy, azonos szabályeredmények, ID-sorozatok rendben |
+
+- Napló (jelszavak kitakarva): [docs/swap-run-2026-12-18.log](docs/swap-run-2026-12-18.log)
+- A mentés sidecar fájlja (SHA-256, sorok száma, szabályeredmények):
+  [docs/swap-run-2026-12-18.sidecar.json](docs/swap-run-2026-12-18.sidecar.json)
+
+Az új adatbázis a Renderen (elérhető, Free, PostgreSQL 16.16, lejárat 2027-01-17):
+
+![Az új adatbázis a Render felületén](docs/render-after-swap.png)
+
+Az alkalmazás a csere után: mind a 30 eszköz, változatlan ítéletekkel:
+
+![A Devices oldal a csere után](docs/app-after-swap.png)
+
 ## Seed adatok
 
 Minden adat **generált és kitalált**, nem valós céges adat.
